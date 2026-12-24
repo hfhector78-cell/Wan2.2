@@ -2,10 +2,14 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- YouTube verlangt einen Referrer, sonst kommt Fehler 153 -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Soundplayer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#c4203f">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4d9d3,#2a1418);--panel:light-dark(#fff8f5,#3a1e23);--ink:light-dark(#2d1015,#fbe9e4);--soft:light-dark(#7a4a50,#d3a5a5);--hot:light-dark(#c4203f,#ff7a88);--on:light-dark(#fff,#2a1418)}
 *{box-sizing:border-box;min-width:0}
@@ -32,13 +36,15 @@ form{display:flex;gap:8px}form input{flex:1}
 #tracks .now .t{color:var(--hot);font-weight:600}
 #tracks .x{background:none;color:var(--soft)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-footer{position:fixed;inset:auto 0 0;background:var(--panel);padding:10px 16px 14px;border-top:1px solid var(--soft)}
+footer{position:fixed;inset:auto 0 0;background:var(--panel);padding:10px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--soft)}
 footer>div{max-width:1068px;margin:auto}
 footer button{background:var(--bg)}
 #title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seek{display:flex;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.seek span{flex:none}
 #vol{width:110px;margin-left:auto}
-@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#vol{display:none}footer .row{justify-content:center}}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#vol{display:none}footer .row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}footer .row button{grid-column:span 2;padding:0 4px}#shuf,#rep{grid-column:span 3!important}
+body{padding-bottom:calc(210px + env(safe-area-inset-bottom))}#stage{margin-bottom:12px}h1{font-size:24px;margin-bottom:10px}}
 </style>
 </head>
 <body>

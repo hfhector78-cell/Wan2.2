@@ -5,6 +5,9 @@ Spielt eigene Musikdateien und YouTube-Playlists. Kein Konto, kein API-Schlüsse
 **Starten** (Python 3 nötig): Windows `start.bat`, Mac `start.command`, Linux `python3 start.py`.
 Der Player öffnet sich unter http://localhost:8765/. `index.html` nicht direkt öffnen, sonst blockiert YouTube.
 
+**Am Handy:** https://hfhector78-cell.github.io/Wan2.2/soundplayer/ öffnen (GitHub Pages) und zum Startbildschirm hinzufügen.
+Playlists und Dateien bleiben auf dem jeweiligen Gerät.
+
 **Playlist:** Link einfügen, „Hinzufügen“. Sie muss „Öffentlich“ oder „Nicht gelistet“ sein.
 
 **Grenzen von YouTube:** höchstens 200 Titel pro Playlist, Werbung möglich, manche Videos sind

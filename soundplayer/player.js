@@ -49,6 +49,7 @@ function youtube() {
           onReady: () => { clearTimeout(timer); p.setVolume(S.vol); ok(p); },
           onStateChange: e => ytState(p, e.data),
           onError: e => ytError(e.data),
+          onAutoplayBlocked: () => say('Zum Starten einmal ins Video tippen.'),
         },
       });
     };
@@ -346,5 +347,7 @@ if ('mediaSession' in navigator) {
   m.setActionHandler('previoustrack', prev);
 }
 $('vol').value = S.vol;
+// Vorab laden, damit am Handy schon der erste Fingertipp die Wiedergabe starten darf.
+if (S.lists.some(l => l.id !== 'local' && l.tracks.length)) youtube().then(p => { yt = p; }).catch(() => {});
 audio.volume = S.vol / 100;
 draw(); buttons();
