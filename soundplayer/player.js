@@ -5,9 +5,14 @@ const KEY = 'soundplayer';
 
 // ---------- Gespeicherter Zustand ----------
 // Liste: {id, name, tracks:[{id, title}]}; id 'local' = eigene Dateien, 'videos' = einzelne Videos
-let S = { lists: [], open: 'local', vol: 80, shuffle: false, repeat: false };
+// Im Ordner heißen diese beiden 'local:<Ordner>' und 'videos:<Ordner>'. l.folder = Ordner-Id, S.folder = offener Ordner ('' = alle)
+let S = { lists: [], folder: '', open: 'local', vol: 80, shuffle: false, repeat: false };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
 if (!S.lists.some(l => l.id === 'local')) S.lists.unshift({ id: 'local', name: 'Meine Dateien', tracks: [] });
+S.folders ||= [['hiphop', '🎤', 'Hip-Hop'], ['xmas', '🎄', 'Weihnachten'], ['lofi', '🌙', 'Lofi & Chill'], ['reggae', '🌴', 'Reggae'],
+  ['techno', '🎛️', 'Techno & House'], ['rock', '🎸', 'Rock'], ['pop', '⭐', 'Pop']].map(([id, icon, name]) => ({ id, icon, name }));
+const isFiles = id => /^local(:|$)/.test(id || '');
+const isVideos = id => /^videos(:|$)/.test(id || '');
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const list = id => S.lists.find(l => l.id === id);
 
@@ -63,7 +68,7 @@ let yt = null;
 let importing = false;
 
 function ytState(p, state) {
-  if (!now || now.list === 'local') return;
+  if (!now || isFiles(now.list)) return;
   if (state === 1) {
     errors = 0;
     const d = p.getVideoData();
@@ -73,7 +78,7 @@ function ytState(p, state) {
   buttons();
 }
 function ytError(code) {
-  if (!now || now.list === 'local') return;
+  if (!now || isFiles(now.list)) return;
   const why = code === 101 || code === 150 ? 'darf außerhalb von YouTube nicht laufen' : 'ist nicht abspielbar';
   skip(`„${titleOf(now)}“ ${why}, übersprungen.`);
 }
@@ -144,17 +149,17 @@ async function addPlaylist(id) {
   const known = new Map(S.lists.flatMap(x => x.tracks.map(t => [t.id, t.title])));
   const tracks = [...new Set(ids)].map(v => ({ id: v, title: known.get(v) || '' }));
   if (l) l.tracks = tracks;
-  else S.lists.push(l = { id, name: 'YouTube-Playlist', tracks });
+  else S.lists.push(l = { id, name: 'YouTube-Playlist', tracks, folder: S.folder });
+  if (S.folder && l.folder !== S.folder) S.folder = l.folder || '';
   S.open = id; save(); draw();
   say(`${tracks.length} Titel geladen.` + (ids.length >= 200 ? ' YouTube liefert höchstens 200 pro Playlist.' : ''));
   info('https://www.youtube.com/playlist?list=' + id).then(n => { if (n) { l.name = n; save(); draw(); } }).catch(() => {});
   fillTitles(l);
 }
 function addVideo(id) {
-  let l = list('videos');
-  if (!l) S.lists.push(l = { id: 'videos', name: 'Einzelne Videos', tracks: [] });
+  const l = bucket('videos', S.folder);
   if (!l.tracks.some(t => t.id === id)) l.tracks.push({ id, title: '' });
-  S.open = 'videos'; save(); draw(); say('Video hinzugefügt.');
+  S.open = l.id; save(); draw(); say('Video hinzugefügt.');
   fillTitles(l);
 }
 
@@ -166,14 +171,14 @@ let turn = 0; // verwirft Starts, die von einem neueren Klick überholt wurden
 function stop() {
   turn++;
   audio.pause();
-  if (yt && now && now.list !== 'local') yt.stopVideo();
+  if (yt && now && !isFiles(now.list)) yt.stopVideo();
   now = null; draw(); buttons();
 }
 async function start(listId, id, remember = true) {
   const my = ++turn;
   if (now && remember) played.push(now);
   audio.pause();
-  const local = listId === 'local';
+  const local = isFiles(listId);
   if (local && yt) yt.stopVideo();
   now = { list: listId, id };
   $('ytbox').hidden = local;
@@ -228,7 +233,7 @@ function skip(text) {
   if (++errors >= Math.min(n, 10)) { errors = 0; say(text + ' Wiedergabe angehalten.'); return buttons(); }
   next(true);
 }
-const isLocal = () => now?.list === 'local';
+const isLocal = () => isFiles(now?.list);
 const playing = () => !!now && (isLocal() ? !audio.paused : [1, 3].includes(yt?.getPlayerState?.()));
 const time = () => !now ? { cur: 0, dur: 0 } : isLocal()
   ? { cur: audio.currentTime, dur: audio.duration || 0 }
@@ -240,18 +245,86 @@ function toggle() {
   else if (yt) playing() ? yt.pauseVideo() : yt.playVideo();
 }
 
+// ---------- Ordner ----------
+const visible = () => S.folder ? S.lists.filter(l => l.folder === S.folder) : S.lists;
+// Sammelliste für Dateien oder einzelne Videos, je Ordner eine eigene
+function bucket(kind, folder) {
+  const id = folder ? `${kind}:${folder}` : kind;
+  let l = list(id);
+  if (!l) S.lists.push(l = { id, name: kind === 'local' ? 'Meine Dateien' : 'Einzelne Videos', tracks: [], folder });
+  return l;
+}
+function moveList(l, folder) {
+  if ((l.folder || '') === folder) return l;
+  const kind = isFiles(l.id) ? 'local' : isVideos(l.id) ? 'videos' : '';
+  if (!kind) { l.folder = folder; return l; }
+  const to = bucket(kind, folder);
+  for (const t of l.tracks) if (!to.tracks.some(x => x.id === t.id)) to.tracks.push(t);
+  l.tracks = [];
+  for (const p of [now, ...played]) if (p?.list === l.id) p.list = to.id;
+  if (l.id !== 'local') S.lists = S.lists.filter(x => x !== l);
+  return to;
+}
+function openFolder(id) { S.folder = id; S.open = visible()[0]?.id; $('q').value = ''; save(); draw(); }
+function drawFolders(l) {
+  const count = ls => ls.reduce((n, x) => n + x.tracks.length, 0);
+  const tile = (id, icon, name, n, i) => {
+    const b = el('button', { className: 'folder', onclick: () => openFolder(id) });
+    b.style.setProperty('--h', i * 47 % 360);
+    b.setAttribute('aria-pressed', S.folder === id);
+    b.append(el('span', { className: 'ico', textContent: icon }), el('b', { textContent: name }), el('small', { textContent: n === 1 ? '1 Titel' : n + ' Titel' }));
+    return b;
+  };
+  const add = el('button', { className: 'folder new', onclick: newFolder });
+  add.append(el('span', { className: 'ico', textContent: '+' }), el('b', { textContent: 'Neuer Ordner' }));
+  $('folders').replaceChildren(tile('', '🎧', 'Alle', count(S.lists), 7),
+    ...S.folders.map((f, i) => tile(f.id, f.icon, f.name, count(S.lists.filter(x => x.folder === f.id)), i)), add);
+  $('ftools').hidden = !S.folder;
+  $('move').replaceChildren(el('option', { value: '', textContent: 'Kein Ordner' }), ...S.folders.map(f => el('option', { value: f.id, textContent: f.name })));
+  $('move').value = l?.folder || '';
+}
+function newFolder() {
+  const name = prompt('Wie soll der Ordner heißen?')?.trim().slice(0, 30);
+  if (!name) return;
+  const id = 'f' + Date.now();
+  S.folders.push({ id, icon: '🎵', name });
+  openFolder(id);
+}
+$('move').onchange = e => {
+  const l = list(S.open);
+  if (!l) return;
+  const to = moveList(l, e.target.value);
+  if (S.folder) S.folder = to.folder || '';
+  S.open = to.id; save(); draw();
+  say(to.folder ? `Liegt jetzt in „${S.folders.find(f => f.id === to.folder).name}“.` : 'Aus dem Ordner genommen.');
+};
+$('frename').onclick = () => {
+  const f = S.folders.find(x => x.id === S.folder);
+  const name = prompt('Neuer Name für den Ordner:', f.name)?.trim().slice(0, 30);
+  if (name) { f.name = name; save(); draw(); }
+};
+$('fdel').onclick = () => {
+  if (!confirm('Ordner löschen? Die Musik darin bleibt unter „Alle“.')) return;
+  for (const l of visible()) moveList(l, '');
+  S.folders = S.folders.filter(f => f.id !== S.folder);
+  openFolder('');
+};
+
 // ---------- Anzeige ----------
 const fmt = s => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
 function draw() {
-  const l = list(S.open) || S.lists[0];
-  $('lists').replaceChildren(...S.lists.map(x => {
-    const b = el('button', { textContent: `${x.name} (${x.tracks.length})`, onclick: () => { S.open = x.id; $('q').value = ''; save(); draw(); } });
+  const shown = visible();
+  const l = shown.find(x => x.id === S.open) || shown[0];
+  if (l) S.open = l.id; else S.open = null;
+  drawFolders(l);
+  $('lists').replaceChildren(...shown.map(x => {
+    const b = el('button', { textContent: `${!S.folder && x.folder ? (S.folders.find(f => f.id === x.folder)?.icon || '') + ' ' : ''}${x.name} (${x.tracks.length})`, onclick: () => { S.open = x.id; $('q').value = ''; save(); draw(); } });
     b.setAttribute('aria-pressed', x === l);
     return b;
   }));
   const q = $('q').value.toLowerCase();
-  $('tracks').replaceChildren(...l.tracks.flatMap((t, i) => {
+  $('tracks').replaceChildren(...(l?.tracks || []).flatMap((t, i) => {
     const name = t.title || `Titel ${i + 1}`;
     if (!name.toLowerCase().includes(q)) return [];
     const li = el('li', { className: now?.list === l.id && now.id === t.id ? 'now' : '' });
@@ -260,9 +333,10 @@ function draw() {
     li.append(el('button', { className: 't', textContent: name, title: name, onclick: () => { errors = 0; start(l.id, t.id); } }), x);
     return [li];
   }));
-  if (!l.tracks.length) $('tracks').append(el('li', { textContent: 'Noch leer. Füge links Musik hinzu.' }));
-  $('tools').hidden = l.id === 'local';
-  $('reload').hidden = l.id === 'videos';
+  if (!l?.tracks.length) $('tracks').append(el('li', { textContent: S.folder ? 'Noch leer. Neue Musik landet in diesem Ordner.' : 'Noch leer. Füge Musik hinzu.' }));
+  $('tools').hidden = !l;
+  if (l) $('del').hidden = isFiles(l.id);
+  if (l) $('reload').hidden = isFiles(l.id) || isVideos(l.id);
   const name = now ? titleOf(now) : 'Nichts läuft';
   $('title').textContent = name;
   $('cover').textContent = now ? name : 'Noch nichts ausgewählt';
@@ -277,7 +351,7 @@ function buttons() {
 function removeTrack(l, t) {
   if (now?.list === l.id && now.id === t.id) stop();
   l.tracks = l.tracks.filter(x => x !== t);
-  if (l.id === 'local') store('readwrite', s => s.delete(t.id)).catch(() => {});
+  if (isFiles(l.id) && !S.lists.some(x => isFiles(x.id) && x.tracks.some(y => y.id === t.id))) store('readwrite', s => s.delete(t.id)).catch(() => {});
   save(); draw();
 }
 setInterval(() => {
@@ -301,16 +375,17 @@ $('add').onsubmit = async e => {
 $('pick').onclick = () => $('files').click();
 async function addFiles(files) {
   let n = 0;
+  const l = bucket('local', S.folder);
   for (const f of files) {
     if (!f.type.startsWith('audio/') && !/\.(mp3|m4a|flac|ogg|opus|wav|aac)$/i.test(f.name)) continue;
     const id = `${f.name}|${f.size}`;
-    if (list('local').tracks.some(t => t.id === id)) continue;
+    if (l.tracks.some(t => t.id === id)) continue;
     try { await store('readwrite', s => s.put(f, id)); }
     catch { say('Speicher im Browser ist voll oder gesperrt.'); break; }
-    list('local').tracks.push({ id, title: f.name.replace(/\.[^.]+$/, '') });
+    l.tracks.push({ id, title: f.name.replace(/\.[^.]+$/, '') });
     n++;
   }
-  if (n) { S.open = 'local'; save(); say(`${n} Datei(en) hinzugefügt.`); navigator.storage?.persist?.(); }
+  if (n) { S.open = l.id; save(); say(`${n} Datei(en) hinzugefügt.`); navigator.storage?.persist?.(); }
   draw();
 }
 $('files').onchange = async e => { await addFiles([...e.target.files]); e.target.value = ''; };
@@ -321,7 +396,7 @@ $('del').onclick = () => {
   if (!confirm('Diese Liste aus dem Player entfernen? Auf YouTube bleibt sie.')) return;
   if (now?.list === S.open) stop();
   S.lists = S.lists.filter(l => l.id !== S.open);
-  S.open = 'local'; save(); draw();
+  S.open = visible()[0]?.id; save(); draw();
 };
 $('q').oninput = draw;
 $('play').onclick = toggle;
@@ -348,6 +423,6 @@ if ('mediaSession' in navigator) {
 }
 $('vol').value = S.vol;
 // Vorab laden, damit am Handy schon der erste Fingertipp die Wiedergabe starten darf.
-if (S.lists.some(l => l.id !== 'local' && l.tracks.length)) youtube().then(p => { yt = p; }).catch(() => {});
+if (S.lists.some(l => !isFiles(l.id) && l.tracks.length)) youtube().then(p => { yt = p; }).catch(() => {});
 audio.volume = S.vol / 100;
 draw(); buttons();

@@ -28,6 +28,16 @@ form{display:flex;gap:8px}form input{flex:1}
 #stage iframe{width:100%;height:100%;border:0;display:block}
 #yt{width:100%;height:100%}#cover{padding:20px;font-size:20px}
 #msg{min-height:24px;margin:8px 0;color:var(--soft)}
+#folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:16px 10px;padding-top:9px}
+.folder{position:relative;min-height:92px;padding:10px;border-radius:0 12px 12px 12px;background:hsl(var(--h) 55% 34%);color:#fff;text-align:left;display:flex;flex-direction:column;line-height:1.25;transition:transform .15s}
+.folder::before{content:"";position:absolute;left:0;top:-8px;width:46%;height:9px;border-radius:8px 8px 0 0;background:inherit}
+.folder:hover{transform:translateY(-3px)}
+.folder .ico{font-size:24px;margin-bottom:auto}.folder b{font-size:15px;overflow-wrap:break-word;hyphens:auto}
+.folder[aria-pressed=true]{background:hsl(var(--h) 65% 26%);color:#fff;outline:3px solid var(--hot);outline-offset:2px}
+.folder.new{background:var(--panel);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.folder{transition:none}}
+#ftools{margin-top:14px}
+select{min-height:44px;max-width:100%;border:1px solid var(--soft);border-radius:10px;background:var(--panel);padding:0 10px}
 #lists{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #tracks{list-style:none;margin:12px 0;padding:0}
 #tracks li{display:flex;gap:4px;border-radius:10px}
@@ -61,10 +71,12 @@ body{padding-bottom:calc(210px + env(safe-area-inset-bottom))}#stage{margin-bott
   <input type="file" id="files" accept="audio/*" multiple hidden>
 </section>
 <section>
+  <div id="folders"></div>
+  <div class="row" id="ftools" hidden><button id="frename">Ordner umbenennen</button><button id="fdel">Ordner löschen</button></div>
   <div id="lists"></div>
   <input type="search" id="q" placeholder="In dieser Liste suchen" aria-label="Suchen">
   <ul id="tracks"></ul>
-  <div class="row" id="tools"><button id="reload">Playlist aktualisieren</button><button id="del">Liste entfernen</button></div>
+  <div class="row" id="tools"><label>Ordner: <select id="move"></select></label><button id="reload">Playlist aktualisieren</button><button id="del">Liste entfernen</button></div>
 </section>
 </main>
 <footer><div>
@@ -80,6 +92,6 @@ body{padding-bottom:calc(210px + env(safe-area-inset-bottom))}#stage{margin-bott
   </div>
 </div></footer>
 <audio id="audio"></audio>
-<script src="player.js"></script>
+<script src="player.js?v=2"></script>
 </body>
 </html>

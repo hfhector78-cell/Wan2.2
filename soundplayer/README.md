@@ -10,6 +10,8 @@ Playlists und Dateien bleiben auf dem jeweiligen Gerät.
 
 **Playlist:** Link einfügen, „Hinzufügen“. Sie muss „Öffentlich“ oder „Nicht gelistet“ sein.
 
+**Ordner:** Ordner öffnen, dann Musik hinzufügen. Vorhandene Listen über das Feld „Ordner“ unter der Titelliste verschieben.
+
 **Grenzen von YouTube:** höchstens 200 Titel pro Playlist, Werbung möglich, manche Videos sind
 außerhalb von YouTube gesperrt (werden übersprungen), am Handy stoppt YouTube bei gesperrtem Bildschirm.
 
