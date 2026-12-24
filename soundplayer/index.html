@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- YouTube verlangt einen Referrer, sonst kommt Fehler 153 -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Soundplayer</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4d9d3,#2a1418);--panel:light-dark(#fff8f5,#3a1e23);--ink:light-dark(#2d1015,#fbe9e4);--soft:light-dark(#7a4a50,#d3a5a5);--hot:light-dark(#c4203f,#ff7a88);--on:light-dark(#fff,#2a1418)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding-bottom:190px}
+main{max-width:1100px;margin:auto;padding:20px 16px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+h1{font-size:32px;line-height:1.1;margin:0 0 16px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;background:var(--panel);padding:0 14px;cursor:pointer}
+button.main,button[aria-pressed=true]{background:var(--hot);color:var(--on)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=text],input[type=search]{width:100%;min-height:44px;border:1px solid var(--soft);border-radius:10px;background:var(--panel);padding:0 12px}
+input[type=range]{accent-color:var(--hot);width:100%;min-height:32px}
+form{display:flex;gap:8px}form input{flex:1}
+#stage{aspect-ratio:16/9;min-height:200px;width:100%;background:#1a0a0d;color:#fbe9e4;border-radius:14px;overflow:hidden;display:grid;place-items:center;text-align:center;margin-bottom:16px}
+#stage iframe{width:100%;height:100%;border:0;display:block}
+#yt{width:100%;height:100%}#cover{padding:20px;font-size:20px}
+#msg{min-height:24px;margin:8px 0;color:var(--soft)}
+#lists{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#tracks{list-style:none;margin:12px 0;padding:0}
+#tracks li{display:flex;gap:4px;border-radius:10px}
+#tracks li.now{background:var(--panel)}
+#tracks .t{flex:1;background:none;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tracks .now .t{color:var(--hot);font-weight:600}
+#tracks .x{background:none;color:var(--soft)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+footer{position:fixed;inset:auto 0 0;background:var(--panel);padding:10px 16px 14px;border-top:1px solid var(--soft)}
+footer>div{max-width:1068px;margin:auto}
+footer button{background:var(--bg)}
+#title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seek{display:flex;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+#vol{width:110px;margin-left:auto}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#vol{display:none}footer .row{justify-content:center}}
+</style>
+</head>
+<body>
+<main>
+<section>
+  <h1>Soundplayer</h1>
+  <div id="stage"><div id="cover">Noch nichts ausgewählt</div><div id="ytbox" hidden><div id="yt"></div></div></div>
+  <form id="add">
+    <input type="text" id="url" placeholder="YouTube-Link einfügen" aria-label="YouTube-Link" autocomplete="off">
+    <button class="main">Hinzufügen</button>
+  </form>
+  <p id="msg" role="status"></p>
+  <button id="pick">Musikdateien hinzufügen</button>
+  <input type="file" id="files" accept="audio/*" multiple hidden>
+</section>
+<section>
+  <div id="lists"></div>
+  <input type="search" id="q" placeholder="In dieser Liste suchen" aria-label="Suchen">
+  <ul id="tracks"></ul>
+  <div class="row" id="tools"><button id="reload">Playlist aktualisieren</button><button id="del">Liste entfernen</button></div>
+</section>
+</main>
+<footer><div>
+  <div id="title">Nichts läuft</div>
+  <div class="seek"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="dur">0:00</span></div>
+  <div class="row">
+    <button id="prev" aria-label="Vorheriger Titel">Zurück</button>
+    <button id="play" class="main">Abspielen</button>
+    <button id="next" aria-label="Nächster Titel">Weiter</button>
+    <button id="shuf" aria-pressed="false">Zufall</button>
+    <button id="rep" aria-pressed="false">Wiederholen</button>
+    <input type="range" id="vol" min="0" max="100" aria-label="Lautstärke">
+  </div>
+</div></footer>
+<audio id="audio"></audio>
+<script src="player.js"></script>
+</body>
+</html>
